@@ -25,9 +25,15 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 SECRET_KEY: str = os.getenv("RESCUENET_SECRET", "rescuenet-ai-dev-secret-2026")
-DATABASE_PATH: Path = Path(
-    os.getenv("DATABASE_PATH", str(BACKEND_DIR / "rescuenet.db"))
+_IS_READONLY_BACKEND: bool = bool(
+    os.getenv("VERCEL")
+    or os.getenv("VERCEL_ENV")
+    or not os.access(BACKEND_DIR, os.W_OK)
 )
+_DEFAULT_DB_PATH = (
+    "/tmp/rescuenet.db" if _IS_READONLY_BACKEND else str(BACKEND_DIR / "rescuenet.db")
+)
+DATABASE_PATH: Path = Path(os.getenv("DATABASE_PATH", _DEFAULT_DB_PATH))
 if not DATABASE_PATH.is_absolute():
     DATABASE_PATH = BASE_DIR / DATABASE_PATH
 

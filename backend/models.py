@@ -12,13 +12,13 @@ VehicleStatusType = Literal["Pending", "In Transit", "Delivered"]
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(min_length=4, max_length=120)
+    password: str = Field(min_length=1, max_length=100)
 
 
 class RegisterRequest(BaseModel):
     name: str = Field(min_length=2, max_length=80)
-    email: str = Field(min_length=4, max_length=120)
+    email: str = Field(min_length=5, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=6, max_length=100)
     role: RoleType = "Relief Worker"
     supplier_id: int | None = None

@@ -17,13 +17,26 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-@contextmanager
-def get_db() -> Iterator[sqlite3.Connection]:
-    """Yield a SQLite connection with row factory and foreign keys enabled."""
+_INITIALIZED_DB_PATH: str | None = None
+
+
+def _open_connection() -> sqlite3.Connection:
     DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DATABASE_PATH), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    return conn
+
+
+@contextmanager
+def get_db() -> Iterator[sqlite3.Connection]:
+    """Yield a SQLite connection with row factory and foreign keys enabled."""
+    global _INITIALIZED_DB_PATH
+    resolved_path = str(DATABASE_PATH.resolve())
+    if _INITIALIZED_DB_PATH != resolved_path or not DATABASE_PATH.exists():
+        init_db()
+        _INITIALIZED_DB_PATH = resolved_path
+    conn = _open_connection()
     try:
         yield conn
         conn.commit()
@@ -54,7 +67,8 @@ def create_notification(
 
 def init_db() -> None:
     """Create database tables if missing and seed initial demonstration data."""
-    with get_db() as conn:
+    conn = _open_connection()
+    try:
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS suppliers (
@@ -192,10 +206,14 @@ def init_db() -> None:
         )
 
         existing_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-        if existing_users > 0:
-            return
-
-        _seed_data(conn)
+        if existing_users == 0:
+            _seed_data(conn)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def _seed_data(conn: sqlite3.Connection) -> None:

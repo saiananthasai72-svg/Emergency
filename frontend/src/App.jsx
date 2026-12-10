@@ -84,7 +84,20 @@ function AppShell() {
 
   useEffect(() => {
     if (user) {
+      setActiveTab("dashboard");
       loadAll();
+    } else {
+      setSummary(null);
+      setMapData(null);
+      setWeather(null);
+      setAgentsData(null);
+      setSuppliesData(null);
+      setSuppliers([]);
+      setVehiclesData(null);
+      setEmergencies([]);
+      setAllocations([]);
+      setAnalytics(null);
+      setNotificationsData(null);
     }
   }, [user, loadAll]);
 

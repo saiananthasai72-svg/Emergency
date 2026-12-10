@@ -1,4 +1,5 @@
 const TOKEN_KEY = "rescuenet_token";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -22,7 +23,8 @@ export async function apiRequest(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(path, {
+  const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+  const response = await fetch(url, {
     ...options,
     headers,
   });
@@ -37,7 +39,12 @@ export async function apiRequest(path, options = {}) {
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    data = { detail: text };
+    data = {
+      detail:
+        response.status === 404
+          ? `API endpoint not found (${path}). Please verify backend deployment.`
+          : text?.slice(0, 200),
+    };
   }
 
   if (!response.ok) {
